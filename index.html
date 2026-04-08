@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tripathi's Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+<!-- marked.js + highlight.js for VS Code-like rendering -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+<style>
+/* ── reset & tokens ─────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0d1117;
+  --surface:   #161b22;
+  --surface2:  #1c2128;
+  --surface3:  #22272e;
+  --border:    #30363d;
+  --border2:   #21262d;
+  --text:      #e6edf3;
+  --text2:     #c9d1d9;
+  --muted:     #8b949e;
+  --muted2:    #484f58;
+  --gold:      #e3b341;
+  --gold-dim:  #7d6514;
+  --gold-glow: rgba(227,179,65,.10);
+  --green:     #3fb950;
+  --blue:      #58a6ff;
+  --purple:    #bc8cff;
+  --red:       #ff7b72;
+  --orange:    #ffa657;
+  --mono:      'IBM Plex Mono', monospace;
+  --serif:     'Instrument Serif', serif;
+  --sans:      'DM Sans', sans-serif;
+  --radius:    6px;
+  --sidebar-w: 240px;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* ── layout ─────────────────────────────────────────────────────── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── sidebar ────────────────────────────────────────────────────── */
+.sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 16px;
+  overflow-y: auto;
+}
+
+.sidebar-logo {
+  padding: 20px 18px 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.sidebar-logo .icon { font-size: 20px; }
+.sidebar-logo h1 {
+  font-family: var(--serif);
+  font-size: 16px;
+  color: var(--text);
+  font-weight: 400;
+  margin-top: 5px;
+}
+.sidebar-logo p { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 1px; }
+
+.nav-label {
+  font-size: 10px;
+  font-family: var(--mono);
+  color: var(--muted2);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  padding: 0 18px;
+  margin: 8px 0 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 18px;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: var(--mono);
+  color: var(--muted);
+  border-left: 2px solid transparent;
+  transition: all .12s;
+  user-select: none;
+}
+.nav-item:hover { color: var(--text2); background: rgba(255,255,255,.04); }
+.nav-item.active {
+  color: var(--gold);
+  border-left-color: var(--gold);
+  background: var(--gold-glow);
+}
+.nav-item .nav-icon { font-size: 14px; width: 18px; text-align: center; }
+.nav-item .nav-badge {
+  margin-left: auto;
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-family: var(--mono);
+}
+.badge-md   { background: #0d2314; color: var(--green);  border: 1px solid #1a4228; }
+.badge-docx { background: #0d1f3c; color: var(--blue);   border: 1px solid #1a3a6c; }
+.badge-none { background: #1c2128; color: var(--muted2); border: 1px solid var(--border2); }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 14px 18px 0;
+  border-top: 1px solid var(--border);
+}
+.sidebar-footer p { font-size: 11px; color: var(--muted2); font-family: var(--mono); line-height: 1.7; }
+
+/* ── main ───────────────────────────────────────────────────────── */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  background: var(--bg);
+}
+
+.main-inner {
+  padding: 36px 56px;
+  max-width: 960px;
+}
+
+/* ── search bar ─────────────────────────────────────────────────── */
+.search-wrap {
+  position: relative;
+  margin-bottom: 28px;
+}
+.search-wrap .icon {
+  position: absolute;
+  left: 14px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+#searchInput {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 10px 14px 10px 40px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+#searchInput:focus {
+  border-color: var(--gold-dim);
+  box-shadow: 0 0 0 3px rgba(227,179,65,.08);
+}
+#searchInput::placeholder { color: var(--muted2); }
+
+.search-results { display: flex; flex-direction: column; gap: 8px; }
+.search-group-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--gold);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin: 16px 0 6px;
+}
+.search-hit {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+  font-family: var(--mono);
+}
+.search-hit .note-tag { font-size: 10px; color: var(--gold); margin-bottom: 3px; display: block; }
+.kw { color: var(--gold); font-weight: 600; }
+.no-results { color: var(--muted); font-family: var(--mono); font-size: 13px; margin-top: 20px; }
+
+/* ── content header ─────────────────────────────────────────────── */
+.content-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.content-header h2 {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--text);
+}
+.fmt-badge {
+  font-size: 10px;
+  font-family: var(--mono);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+/* ── coming soon ────────────────────────────────────────────────── */
+.coming-soon {
+  text-align: center;
+  padding: 80px 40px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface);
+  margin-top: 16px;
+}
+.coming-soon .cs-icon { font-size: 36px; margin-bottom: 14px; }
+.coming-soon h3 { font-family: var(--serif); font-size: 20px; color: var(--gold); font-weight: 400; margin-bottom: 8px; }
+.coming-soon p { color: var(--muted); font-size: 13px; max-width: 360px; margin: 0 auto; line-height: 1.7; }
+.coming-soon code {
+  font-family: var(--mono); font-size: 11px; color: var(--muted2);
+  background: var(--surface2); padding: 2px 6px; border-radius: 3px;
+  margin-top: 12px; display: inline-block;
+}
+
+/* ────────────────────────────────────────────────────────────────
+   MARKDOWN BODY — VS Code-faithful rendering
+   ──────────────────────────────────────────────────────────────── */
+.md-body {
+  line-height: 1.8;
+  color: var(--text2);
+  font-size: 15px;
+}
+
+/* headings */
+.md-body h1 {
+  font-family: var(--serif);
+  font-size: 2em;
+  font-weight: 400;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: .3em;
+  margin: 1.2em 0 .6em;
+}
+.md-body h1:first-child { margin-top: 0; }
+
+.md-body h2 {
+  font-family: var(--serif);
+  font-size: 1.5em;
+  font-weight: 400;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: .25em;
+  margin: 1.5em 0 .5em;
+}
+.md-body h3 {
+  font-family: var(--mono);
+  font-size: 1.1em;
+  font-weight: 600;
+  color: var(--gold);
+  margin: 1.4em 0 .4em;
+  letter-spacing: .02em;
+}
+.md-body h4 {
+  font-size: 1em;
+  font-weight: 600;
+  color: var(--orange);
+  margin: 1.2em 0 .35em;
+}
+.md-body h5, .md-body h6 {
+  font-size: .9em;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 1em 0 .3em;
+}
+
+/* paragraphs */
+.md-body p { margin: 0 0 1em; }
+
+/* lists */
+.md-body ul, .md-body ol {
+  padding-left: 2em;
+  margin: 0 0 1em;
+}
+.md-body li { margin-bottom: .3em; }
+.md-body li > ul, .md-body li > ol { margin: .3em 0 0; }
+
+/* task lists */
+.md-body input[type="checkbox"] {
+  accent-color: var(--blue);
+  margin-right: .4em;
+  vertical-align: middle;
+}
+
+/* inline code */
+.md-body :not(pre) > code {
+  font-family: var(--mono);
+  font-size: .875em;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: .15em .4em;
+  border-radius: 4px;
+  color: var(--orange);
+}
+
+/* code blocks — highlight.js themed */
+.md-body pre {
+  background: #0d1117 !important;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0;
+  margin: 0 0 1.2em;
+  overflow: hidden;
+  position: relative;
+}
+
+/* language label */
+.md-body pre::before {
+  content: attr(data-lang);
+  display: block;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 5px 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.md-body pre:not([data-lang])::before,
+.md-body pre[data-lang=""]::before { display: none; }
+
+.md-body pre code {
+  display: block;
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.65;
+  background: transparent !important;
+  border: none !important;
+  color: #e6edf3 !important;
+}
+
+/* blockquote */
+.md-body blockquote {
+  border-left: 3px solid var(--muted2);
+  padding: 8px 16px;
+  margin: 0 0 1em;
+  color: var(--muted);
+  background: var(--surface);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.md-body blockquote p { margin: 0; }
+
+/* tables */
+.md-body table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0 0 1.2em;
+  font-size: 13.5px;
+  display: block;
+  overflow-x: auto;
+}
+.md-body thead { background: var(--surface2); }
+.md-body th {
+  border: 1px solid var(--border);
+  padding: 8px 14px;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.md-body td {
+  border: 1px solid var(--border2);
+  padding: 7px 14px;
+  color: var(--text2);
+}
+.md-body tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+.md-body tr:hover td { background: rgba(255,255,255,.04); }
+
+/* horizontal rule */
+.md-body hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 2em 0;
+}
+
+/* links */
+.md-body a { color: var(--blue); text-decoration: none; }
+.md-body a:hover { text-decoration: underline; color: #79c0ff; }
+
+/* bold / italic */
+.md-body strong { color: var(--text); font-weight: 600; }
+.md-body em { color: #c9d1d9; font-style: italic; }
+
+/* images */
+.md-body img {
+  max-width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  margin: .5em 0;
+}
+
+/* kbd */
+.md-body kbd {
+  font-family: var(--mono);
+  font-size: .8em;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-bottom: 2px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .4em;
+  color: var(--text);
+}
+
+/* ── note annotation layer ──────────────────────────────────────── */
+.note-anchor {
+  position: relative;
+  display: inline;
+}
+
+/* paragraph-level note wrappers */
+.para-wrap {
+  position: relative;
+}
+.para-wrap:hover .para-note-btn { opacity: 1; }
+.para-note-btn {
+  position: absolute;
+  right: -36px;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .12s;
+  line-height: 1;
+  z-index: 5;
+}
+.para-note-btn:hover, .para-note-btn.has-note {
+  color: var(--gold);
+  border-color: var(--gold-dim);
+  background: var(--gold-glow);
+  opacity: 1;
+}
+
+.inline-note {
+  display: block;
+  background: #161209;
+  border-left: 2px solid var(--gold-dim);
+  padding: 6px 12px;
+  margin: 4px 0 8px;
+  border-radius: 0 5px 5px 0;
+  font-size: 12px;
+  color: #c49a2a;
+  font-family: var(--mono);
+  line-height: 1.5;
+}
+
+.note-editor-wrap {
+  margin: 4px 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--gold-dim);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 12px;
+  animation: slideDown .12s ease;
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.note-editor-wrap textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 8px 10px;
+  resize: vertical;
+  min-height: 68px;
+  outline: none;
+  line-height: 1.5;
+  transition: border-color .15s;
+}
+.note-editor-wrap textarea:focus { border-color: var(--gold-dim); }
+.note-editor-actions { display: flex; gap: 8px; margin-top: 8px; }
+.btn {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 5px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  background: transparent;
+  color: var(--muted);
+  transition: all .12s;
+}
+.btn:hover { color: var(--text); border-color: var(--muted2); }
+.btn-save { color: var(--gold); border-color: var(--gold-dim); }
+.btn-save:hover { background: var(--gold-glow); }
+.btn-del { color: #f85149; border-color: #5a2a2a; }
+.btn-del:hover { background: rgba(248,81,73,.1); }
+
+/* ── loading spinner ────────────────────────────────────────────── */
+.spinner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 60px 0;
+}
+.spin {
+  width: 16px; height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── scrollbar ──────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted2); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── sidebar ── -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="icon">📓</div>
+      <h1>Tripathi's Notes</h1>
+      <p>personal study vault</p>
+    </div>
+
+    <div class="nav-label">navigation</div>
+    <div class="nav-item active" data-view="search" onclick="navigate(this,'search')">
+      <span class="nav-icon">🔍</span> Search
+    </div>
+
+    <div class="nav-label" style="margin-top:10px">topics</div>
+    <div class="nav-item" data-view="python" onclick="navigate(this,'python')">
+      <span class="nav-icon">🐍</span> Python
+      <span class="nav-badge badge-none" id="badge-python">…</span>
+    </div>
+    <div class="nav-item" data-view="sql" onclick="navigate(this,'sql')">
+      <span class="nav-icon">🗄️</span> SQL
+      <span class="nav-badge badge-none" id="badge-sql">…</span>
+    </div>
+    <div class="nav-item" data-view="snowflake" onclick="navigate(this,'snowflake')">
+      <span class="nav-icon">❄️</span> Snowflake
+      <span class="nav-badge badge-none" id="badge-snowflake">…</span>
+    </div>
+    <div class="nav-item" data-view="aiml" onclick="navigate(this,'aiml')">
+      <span class="nav-icon">🤖</span> AI / ML
+      <span class="nav-badge badge-none" id="badge-aiml">…</span>
+    </div>
+
+    <div class="sidebar-footer">
+      <p>hover a paragraph →<br>click ＋ to annotate<br>click 📌 to edit</p>
+    </div>
+  </nav>
+
+  <!-- ── main ── -->
+  <main class="main" id="main">
+    <div class="main-inner" id="mainInner"></div>
+  </main>
+
+</div>
+
+<script>
+// ── marked config ──────────────────────────────────────────────────────────
+marked.setOptions({
+  gfm: true,
+  breaks: false,    // VSCode-style: single newline ≠ <br>
+  pedantic: false,
+});
+
+// Custom renderer for VS Code-like output
+const renderer = new marked.Renderer();
+
+// Add data-lang to <pre> for the CSS label trick
+renderer.code = function(code, lang) {
+  const language = lang || '';
+  let highlighted = '';
+  try {
+    if (language && hljs.getLanguage(language)) {
+      highlighted = hljs.highlight(code, { language, ignoreIllegals: true }).value;
+    } else {
+      highlighted = hljs.highlightAuto(code).value;
+    }
+  } catch {
+    highlighted = esc(code);
+  }
+  return `<pre data-lang="${esc(language)}"><code class="hljs language-${esc(language)}">${highlighted}</code></pre>`;
+};
+
+// Task list checkboxes
+renderer.listitem = function(text, task, checked) {
+  if (task) {
+    return `<li style="list-style:none;margin-left:-1.5em">
+      <input type="checkbox" ${checked ? 'checked' : ''} disabled> ${text}</li>`;
+  }
+  return `<li>${text}</li>`;
+};
+
+marked.use({ renderer });
+
+// ── state ──────────────────────────────────────────────────────────────────
+const state = {
+  view: 'search',
+  notes: {},
+  topicCache: {},
+  openEditorId: null,
+  currentFilepath: null,
+};
+
+const TOPICS = {
+  python:    { label: 'Python',    icon: '🐍' },
+  sql:       { label: 'SQL',       icon: '🗄️' },
+  snowflake: { label: 'Snowflake', icon: '❄️' },
+  aiml:      { label: 'AI / ML',   icon: '🤖' },
+};
+
+// ── boot ───────────────────────────────────────────────────────────────────
+async function boot() {
+  await loadNotes();
+  await prefetchBadges();
+  renderSearch();
+}
+
+async function loadNotes() {
+  try {
+    const r = await fetch('/api/notes');
+    state.notes = await r.json();
+  } catch { state.notes = {}; }
+}
+
+async function prefetchBadges() {
+  for (const key of Object.keys(TOPICS)) {
+    fetchTopic(key).then(data => {
+      const el = document.getElementById(`badge-${key}`);
+      if (!el) return;
+      if (data.content === null) {
+        el.textContent = 'soon'; el.className = 'nav-badge badge-none';
+      } else if (data.ext === '.md') {
+        el.textContent = '.md'; el.className = 'nav-badge badge-md';
+      } else {
+        el.textContent = '.docx'; el.className = 'nav-badge badge-docx';
+      }
+    });
+  }
+}
+
+async function fetchTopic(key) {
+  if (state.topicCache[key]) return state.topicCache[key];
+  const r = await fetch(`/api/topic/${key}`);
+  const data = await r.json();
+  state.topicCache[key] = data;
+  return data;
+}
+
+// ── navigation ─────────────────────────────────────────────────────────────
+function navigate(el, view) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  state.view = view;
+  state.openEditorId = null;
+  if (view === 'search') renderSearch();
+  else renderTopic(view);
+}
+
+// ── search ─────────────────────────────────────────────────────────────────
+function renderSearch() {
+  document.getElementById('mainInner').innerHTML = `
+    <div class="search-wrap">
+      <span class="icon">🔍</span>
+      <input id="searchInput" type="text" placeholder="search across all topics and notes…" autocomplete="off" />
+    </div>
+    <div id="searchResults" class="search-results">
+      <div class="no-results" style="color:var(--muted2)">Start typing to search all topics and notes.</div>
+    </div>
+  `;
+  let timer;
+  document.getElementById('searchInput').addEventListener('input', e => {
+    clearTimeout(timer);
+    timer = setTimeout(() => doSearch(e.target.value.trim()), 220);
+  });
+}
+
+async function doSearch(q) {
+  const el = document.getElementById('searchResults');
+  if (!q) {
+    el.innerHTML = `<div class="no-results" style="color:var(--muted2)">Start typing to search all topics and notes.</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="spinner"><div class="spin"></div> searching…</div>`;
+  try {
+    const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+    const results = await r.json();
+    if (!results.length) {
+      el.innerHTML = `<div class="no-results">No matches for "<strong>${esc(q)}</strong>".</div>`;
+      return;
+    }
+    let html = '';
+    for (const group of results) {
+      const t = TOPICS[group.topic];
+      html += `<div class="search-group-title">${t.icon} ${t.label}</div>`;
+      for (const line of group.hits)
+        html += `<div class="search-hit">${highlight(line, q)}</div>`;
+      for (const note of group.noteHits)
+        html += `<div class="search-hit"><span class="note-tag">📌 your note</span>${highlight(note, q)}</div>`;
+    }
+    el.innerHTML = html;
+  } catch {
+    el.innerHTML = `<div class="no-results">Search failed. Is the server running?</div>`;
+  }
+}
+
+function highlight(text, q) {
+  return esc(text).replace(
+    new RegExp(esc(q).replace(/[-[\]{}()*+?.,\\^$|#\s]/g,'\\$&'), 'gi'),
+    m => `<span class="kw">${m}</span>`
+  );
+}
+
+// ── topic view ─────────────────────────────────────────────────────────────
+async function renderTopic(key) {
+  const inner = document.getElementById('mainInner');
+  inner.innerHTML = `<div class="spinner"><div class="spin"></div> loading…</div>`;
+  const data = await fetchTopic(key);
+  state.currentFilepath = data.filepath;
+
+  const t = TOPICS[key];
+  let headerHtml = `<div class="content-header"><h2>${t.icon} ${t.label}</h2>`;
+  if (data.ext === '.md')   headerHtml += `<span class="fmt-badge badge-md">markdown .md</span>`;
+  if (data.ext === '.docx') headerHtml += `<span class="fmt-badge badge-docx">word .docx</span>`;
+  headerHtml += `</div>`;
+
+  if (data.content === null) {
+    inner.innerHTML = headerHtml + `
+      <div class="coming-soon">
+        <div class="cs-icon">🚧</div>
+        <h3>Coming Soon</h3>
+        <p>Notes will appear here once the content file is added.</p>
+        <code>content/${key}.md &nbsp;or&nbsp; content/${key}.docx</code>
+      </div>
+    `;
+    return;
+  }
+
+  // ── KEY FIX: render the ENTIRE document at once ────────────────────────
+  const fullHtml = marked.parse(data.content);
+
+  // Now wrap each top-level block with annotation affordance
+  // We inject into a temp div, wrap children, then extract
+  const tmp = document.createElement('div');
+  tmp.innerHTML = fullHtml;
+
+  const notes = state.notes[data.filepath] || {};
+  let paraIndex = 0;
+
+  const wrappedChildren = Array.from(tmp.children).map(el => {
+    const idx = paraIndex++;
+    const noteKey = `p${idx}`;
+    const existingNote = notes[noteKey];
+
+    const btnClass  = existingNote ? 'para-note-btn has-note' : 'para-note-btn';
+    const btnIcon   = existingNote ? '📌' : '＋';
+    const noteBlock = existingNote
+      ? `<span class="inline-note" id="inline-${noteKey}">📌 ${esc(existingNote)}</span>`
+      : `<span id="inline-${noteKey}"></span>`;
+    const editorBlock = `<div id="editor-${noteKey}"></div>`;
+
+    return `
+      <div class="para-wrap" id="para-${noteKey}">
+        ${el.outerHTML}
+        <button class="${btnClass}" id="btn-${noteKey}" title="${existingNote ? 'edit note' : 'add note'}"
+          onclick="toggleEditor('${data.filepath}','${noteKey}')">${btnIcon}</button>
+      </div>
+      ${noteBlock}
+      ${editorBlock}
+    `;
+  }).join('');
+
+  inner.innerHTML = headerHtml + `<div class="md-body">${wrappedChildren}</div>`;
+}
+
+// ── note editor ────────────────────────────────────────────────────────────
+function toggleEditor(filepath, noteKey) {
+  const prev = state.openEditorId;
+  if (prev) {
+    const prevEl = document.getElementById(`editor-${prev}`);
+    if (prevEl) prevEl.innerHTML = '';
+    state.openEditorId = null;
+    if (prev === noteKey) return; // toggle off
+  }
+
+  state.openEditorId = noteKey;
+  const existing = (state.notes[filepath] || {})[noteKey] || '';
+  const editorEl = document.getElementById(`editor-${noteKey}`);
+  if (!editorEl) return;
+
+  editorEl.innerHTML = `
+    <div class="note-editor-wrap">
+      <textarea id="ta-${noteKey}" placeholder="add your note…">${esc(existing)}</textarea>
+      <div class="note-editor-actions">
+        <button class="btn btn-save" onclick="saveNote('${filepath}','${noteKey}')">save</button>
+        <button class="btn" onclick="closeEditor('${noteKey}')">cancel</button>
+        ${existing ? `<button class="btn btn-del" onclick="deleteNote('${filepath}','${noteKey}')">delete</button>` : ''}
+      </div>
+    </div>
+  `;
+  setTimeout(() => document.getElementById(`ta-${noteKey}`)?.focus(), 40);
+}
+
+function closeEditor(noteKey) {
+  const el = document.getElementById(`editor-${noteKey}`);
+  if (el) el.innerHTML = '';
+  state.openEditorId = null;
+}
+
+async function saveNote(filepath, noteKey) {
+  const ta = document.getElementById(`ta-${noteKey}`);
+  const text = ta ? ta.value.trim() : '';
+  await patchNote(filepath, noteKey, text);
+  closeEditor(noteKey);
+  refreshBlock(filepath, noteKey);
+}
+
+async function deleteNote(filepath, noteKey) {
+  await patchNote(filepath, noteKey, '');
+  closeEditor(noteKey);
+  refreshBlock(filepath, noteKey);
+}
+
+async function patchNote(filepath, noteKey, text) {
+  if (!state.notes[filepath]) state.notes[filepath] = {};
+  if (text) state.notes[filepath][noteKey] = text;
+  else delete state.notes[filepath][noteKey];
+  try {
+    await fetch('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filepath, lineKey: noteKey, note: text }),
+    });
+  } catch {}
+}
+
+function refreshBlock(filepath, noteKey) {
+  const hasNote = !!(state.notes[filepath] || {})[noteKey];
+  const btn = document.getElementById(`btn-${noteKey}`);
+  if (btn) {
+    btn.textContent = hasNote ? '📌' : '＋';
+    btn.className   = hasNote ? 'para-note-btn has-note' : 'para-note-btn';
+    btn.title       = hasNote ? 'edit note' : 'add note';
+  }
+  const inline = document.getElementById(`inline-${noteKey}`);
+  if (inline) {
+    inline.innerHTML = hasNote
+      ? `<span class="inline-note">📌 ${esc((state.notes[filepath] || {})[noteKey])}</span>`
+      : '';
+  }
+}
+
+// ── utils ──────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+boot();
+</script>
+</body>
+</html>
